@@ -1,115 +1,104 @@
 #include "MoveHistory.h"
-#include <iostream>
-using namespace std;
 
-MoveHistory::MoveHistory()
-{
-  head = NULL;
-  tail = NULL;
-  totalMoves = 0;
+MoveHistory::MoveHistory() {
+    head = nullptr;
+    tail = nullptr;
+    totalMoves = 0;
 }
 
-void MoveHistory::addMove(
-    int startRow, int startCol,
-    int endRow, int endCol,
-    char pieceSymbol, bool isWhite)
-{
-  MoveNode *newNode = new MoveNode;
-
-  // Store move information
-  newNode->startRow = startRow;
-  newNode->startCol = startCol;
-  newNode->endRow = endRow;
-  newNode->endCol = endCol;
-  newNode->peiceSymbol = pieceSymbol;
-  newNode->isWhite = isWhite;
-
-  newNode->next = nullptr;
-
-  if (head == nullptr)
-  {
-    head = newNode;
-    tail = newNode;
-  }
-  else
-  {
-    tail->next = newNode;
-    tail = newNode;
-  }
-
-  totalMoves++;
+MoveHistory::~MoveHistory() {
+    cleanHistory();
 }
 
-void MoveHistory::displayHistory()
-{
-  if (head == nullptr)
-  {
-    cout << "No moves have been made yet.\n";
-    return;
-  }
+void MoveHistory::addMove(int startRow, int startCol,
+                          int endRow, int endCol,
+                          char pieceSymbol, bool isWhite,
+                          string notation) {
+    MoveNode* node = new MoveNode;
+    node->startRow = startRow;
+    node->startCol = startCol;
+    node->endRow = endRow;
+    node->endCol = endCol;
+    node->pieceSymbol = pieceSymbol;
+    node->isWhite = isWhite;
+    node->notation = notation;
+    node->next = nullptr;
 
-  MoveNode *current = head;
-
-  int moveNumber = 1;
-
-  while (current != nullptr)
-  {
-    cout << "Move " << moveNumber << ": ";
-
-    if (current->isWhite)
-      cout << "White ";
-    else
-      cout << "Black ";
-
-    cout << current->peiceSymbol << " ";
-
-    cout << "(" << current->startRow
-         << ", " << current->startCol << ")";
-
-    cout << " -> ";
-
-    cout << "(" << current->endRow
-         << ", " << current->endCol << ")";
-
-    cout << endl;
-
-    current = current->next;
-
-    moveNumber++;
-  }
+    if (head == nullptr) {
+        head = node;
+        tail = node;
+    } else {
+        tail->next = node;
+        tail = node;
+    }
+    totalMoves++;
 }
 
-MoveHistory::~MoveHistory()
-{
-  MoveNode *current = head;
+bool MoveHistory::removeLast() {
+    if (head == nullptr) {
+        return false;
+    }
+    if (head == tail) {
+        delete head;
+        head = nullptr;
+        tail = nullptr;
+        totalMoves = 0;
+        return true;
+    }
 
-  while (current != NULL)
-  {
-    MoveNode *temp = current->next;
-
-    delete current;
-
-    current = temp;
-  }
-
-  head = NULL;
-  tail = NULL;
+    MoveNode* previous = head;
+    while (previous->next != tail) {
+        previous = previous->next;
+    }
+    delete tail;
+    tail = previous;
+    tail->next = nullptr;
+    totalMoves--;
+    return true;
 }
 
-void MoveHistory::cleanHistory()
-{
-  MoveNode *current = head;
+void MoveHistory::cleanHistory() {
+    MoveNode* current = head;
+    while (current != nullptr) {
+        MoveNode* next = current->next;
+        delete current;
+        current = next;
+    }
+    head = nullptr;
+    tail = nullptr;
+    totalMoves = 0;
+}
 
-  while (current != nullptr)
-  {
-    MoveNode *temp = current->next;
+bool MoveHistory::isEmpty() const {
+    return head == nullptr;
+}
 
-    delete current;
+int MoveHistory::getTotalMoves() const {
+    return totalMoves;
+}
 
-    current = temp;
-  }
+int MoveHistory::getRecentEntries(HistoryEntry out[], int max) const {
+    if (out == nullptr || max <= 0 || head == nullptr) {
+        return 0;
+    }
 
-  head = nullptr;
-  tail = nullptr;
-  totalMoves = 0;
+    // Skip the oldest entries so the last max entries remain.
+    int skip = 0;
+    if (totalMoves > max) {
+        skip = totalMoves - max;
+    }
+
+    MoveNode* current = head;
+    for (int i = 0; i < skip && current != nullptr; i++) {
+        current = current->next;
+    }
+
+    int count = 0;
+    while (current != nullptr && count < max) {
+        out[count].notation = current->notation;
+        out[count].isWhite = current->isWhite;
+        count++;
+        current = current->next;
+    }
+    return count;
 }
